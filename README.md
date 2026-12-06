@@ -1,7 +1,5 @@
 # TEAM Church Glasgow Website
 
----
-
 ## Project Todo
 ![Progress](https://img.shields.io/badge/Progress-25%25-orange)
 ![Completed](https://img.shields.io/badge/Completed-5%2F20-green)
