@@ -3,8 +3,6 @@
 ---
 
 ## Project Todo
-Use `[x]` when an item is complete.
-# TEAM Church Website — Development Roadmap
 ![Progress](https://img.shields.io/badge/Progress-25%25-orange)
 ![Completed](https://img.shields.io/badge/Completed-5%2F20-green)
 ![Outstanding](https://img.shields.io/badge/Outstanding-15-red)
