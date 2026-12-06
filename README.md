@@ -3,23 +3,68 @@
 ---
 
 ## Project Todo
-
 Use `[x]` when an item is complete.
-- [ ] Add testimony form
-- [ ] Add audio section for podcast and sermons 
+# TEAM Church Website — Development Roadmap
+![Progress](https://img.shields.io/badge/Progress-25%25-orange)
+![Completed](https://img.shields.io/badge/Completed-5%2F20-green)
+![Outstanding](https://img.shields.io/badge/Outstanding-15-red)
+
+## 🔴 P0 — Critical Priority
+> Security, data protection and spam prevention.
+- [ ] Implement Cloudflare Turnstile bot protection.
+- [ ] Add honeypot fields to all public forms.
+- [ ] Implement server-side validation.
+- [ ] Implement rate limiting.
+- [ ] Add manual moderation for testimony submissions.
+
+## 🟠 P1 — High Priority
+> Infrastructure, payments and website management.
 - [ ] Migrate the database to Cloudflare.
-- [ ] Switch watch page to hamburger button.
-- [ ] Add Google anylitics to see visitors
-- [x] Change banner hero video to something more relevant
 - [ ] Migrate the full website to Cloudflare.
-- [ ] Get photos for the About page team leaders section.
-- [ ] Link the Stripe account to the website.
+- [ ] Connect the church's Stripe account to the website.
+- [ ] Add recurring events to the admin calendar.
+  - Weekly
+  - Fortnightly
+  - Monthly
+  - Yearly
+- [ ] Add Google Analytics with appropriate cookie consent.
+
+## 🟡 P2 — Medium Priority
+> Content, functionality and user experience.
+- [ ] Add an audio section for podcasts and sermons.
+- [ ] Get photos for the About page's team leaders section.
+- [ ] Switch the Watch page navigation to a hamburger menu.
+
+## 🔵 P3 — Low Priority
+> Visual improvements and design refinement.
+- [ ] Improve the dropdown arrow position on the Food Bank enquiry form.
+- [ ] Improve the appearance of the Meet the Committee section on the Food Bank page.
+
+---
+
+## 🟢 Completed
+- [x] Add testimony form.
+- [x] Change the hero banner video to something more relevant.
 - [x] Merge the Food Bank content into the church website.
-- [ ] On admin page add series to when adding events on calender for example weekly monthly ect
-- [x] Improve position of down arrow on option field
-- [x] fix dropdown clolour on all pages to match page theme and style
-- [ ]  Improve position of down arrow on foodbank page, food-bank enquirey form section
-- [ ] fix look on Meet the committee section of foodbank page
+- [x] Improve the dropdown arrow position on option fields.
+- [x] Fix dropdown colours across all pages to match their respective themes.
+
+---
+
+## Development Progress
+
+| Priority | Total | Completed | Outstanding |
+|---|---:|---:|---:|
+| 🔴 Critical | 5 | 0 | 5 |
+| 🟠 High | 5 | 0 | 5 |
+| 🟡 Medium | 3 | 0 | 3 |
+| 🔵 Low | 2 | 0 | 2 |
+| 🟢 Completed | 5 | 5 | 0 |
+| **Total** | **20** | **5** | **15** |
+
+## Recommended Development Order
+
+Security → Infrastructure → Functionality → Content → Visual Refinement
 
 
 ---
