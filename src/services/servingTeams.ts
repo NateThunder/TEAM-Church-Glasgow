@@ -15,7 +15,6 @@ export type ServingTeamGroup = {
 type ServingTeamRow = {
   team_key: string
   group_name: string
-  group_sort: number
   team_sort: number
   name: string
   description: string
@@ -78,9 +77,9 @@ export function useServingTeams() {
       try {
         const { data, error } = await supabase
           .from('serving_teams')
-          .select('team_key,group_name,group_sort,team_sort,name,description,is_active')
+          .select('team_key,group_name,serving_groups(sort_order),team_sort,name,description,is_active')
           .eq('is_active', true)
-          .order('group_sort', { ascending: true })
+          .order('serving_groups(sort_order)', { ascending: true })
           .order('team_sort', { ascending: true })
           .order('name', { ascending: true })
 
