@@ -3,12 +3,12 @@ import AdminLayout from './AdminLayout'
 import AdminButton from './components/AdminButton'
 import AdminModal from './components/AdminModal'
 import AdminTable from './components/AdminTable'
+import { createServeSignup } from '../services/serveSignups'
 import { supabase } from '../services/supabaseClient'
 import { SUPABASE_CONFIG_ERROR } from '../constants/messages'
 
 type ServeSignupRow = {
   id: string
-  team_key: string
   team_name: string
   applicant_name: string
   email: string
@@ -20,7 +20,6 @@ type ServeSignupRow = {
 
 type ServeSignupItem = {
   id: string
-  teamKey: string
   teamName: string
   applicantName: string
   email: string
@@ -31,7 +30,6 @@ type ServeSignupItem = {
 }
 
 type ServeSignupFormState = {
-  teamKey: string
   teamName: string
   applicantName: string
   email: string
@@ -41,7 +39,6 @@ type ServeSignupFormState = {
 }
 
 const emptyForm: ServeSignupFormState = {
-  teamKey: '',
   teamName: '',
   applicantName: '',
   email: '',
@@ -60,6 +57,7 @@ const createTeamKey = (value: string) =>
 const isValidEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
 
 export default function AdminServeSignupsPage() {
+  const [teamChoices, setTeamChoices] = useState<{ id: string; name: string }[]>([])
   const [signups, setSignups] = useState<ServeSignupItem[]>([])
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>(supabase ? 'loading' : 'error')
   const [error, setError] = useState<string | null>(supabase ? null : SUPABASE_CONFIG_ERROR)
@@ -78,7 +76,7 @@ export default function AdminServeSignupsPage() {
 
     const { data, error: loadError } = await supabase
       .from('serve_signups')
-      .select('id,team_key,team_name,applicant_name,email,phone_number,message,contacted,created_at')
+      .select('id,team_name,applicant_name,email,phone_number,message,contacted,created_at')
       .order('created_at', { ascending: false })
 
     if (loadError) {
@@ -87,7 +85,6 @@ export default function AdminServeSignupsPage() {
 
     const mapped = (data ?? []).map((row: ServeSignupRow) => ({
       id: row.id,
-      teamKey: row.team_key,
       teamName: row.team_name,
       applicantName: row.applicant_name,
       email: row.email,
@@ -139,7 +136,15 @@ export default function AdminServeSignupsPage() {
     }
   }, [])
 
-  const openCreate = () => {
+  const openCreate = async () => {
+    if (!supabase) return
+    const { data, error } = await supabase.from('serving_teams').select('id,name').eq('is_active', true).order('name')
+    if (error) {
+      setStatus('error')
+      setError(error.message)
+      return
+    }
+    setTeamChoices(data)
     setEditingId(null)
     setForm(emptyForm)
     setErrors({})
@@ -151,7 +156,6 @@ export default function AdminServeSignupsPage() {
     if (!signup) return
     setEditingId(id)
     setForm({
-      teamKey: signup.teamKey,
       teamName: signup.teamName,
       applicantName: signup.applicantName,
       email: signup.email,
@@ -180,39 +184,29 @@ export default function AdminServeSignupsPage() {
   }
 
   const handleSave = async () => {
-    if (!validate()) return
+    if (isReadOnlyDetails || !validate()) return
     if (!supabase) {
       setError(SUPABASE_CONFIG_ERROR)
       return
     }
 
     const teamName = form.teamName.trim()
-    const teamKey = form.teamKey.trim() || createTeamKey(teamName) || 'team'
-    const payload = {
-      team_key: teamKey,
-      team_name: teamName,
-      applicant_name: form.applicantName.trim(),
-      email: form.email.trim(),
-      phone_number: form.phoneNumber.trim() || null,
-      message: form.message.trim() || null,
-      contacted: form.contacted,
-    }
-
-    if (editingId) {
-      const { error: updateError } = await supabase
-        .from('serve_signups')
-        .update(payload)
-        .eq('id', editingId)
-      if (updateError) {
-        setError(updateError.message)
-        return
-      }
-    } else {
-      const { error: insertError } = await supabase.from('serve_signups').insert(payload)
-      if (insertError) {
-        setError(insertError.message)
-        return
-      }
+    const matches = teamChoices.filter((team) => team.name === teamName)
+    try {
+      await createServeSignup({
+        ...(matches.length === 1
+          ? { teamId: matches[0].id }
+          : { teamKey: createTeamKey(teamName) || 'team', teamName }),
+        applicantName: form.applicantName,
+        email: form.email,
+        phoneNumber: form.phoneNumber,
+        message: form.message,
+        contacted: form.contacted,
+      })
+    } catch (cause) {
+      setStatus('error')
+      setError(cause instanceof Error ? cause.message : 'Unable to save signup.')
+      return
     }
 
     setIsModalOpen(false)
@@ -368,6 +362,7 @@ export default function AdminServeSignupsPage() {
             Team Name
             <input
               value={form.teamName}
+              list={isReadOnlyDetails ? undefined : 'signup-team-names'}
               readOnly={isReadOnlyDetails}
               onChange={(event) => {
                 if (isReadOnlyDetails) return
@@ -375,11 +370,13 @@ export default function AdminServeSignupsPage() {
                 setForm((prev) => ({
                   ...prev,
                   teamName: nextTeamName,
-                  teamKey: prev.teamKey ? prev.teamKey : createTeamKey(nextTeamName),
                 }))
               }}
               placeholder="Ushering Team"
             />
+            <datalist id="signup-team-names">
+              {teamChoices.map((team) => <option key={team.id} value={team.name} />)}
+            </datalist>
             {errors.teamName ? <span className="admin-field-error">{errors.teamName}</span> : null}
           </label>
           <label className="admin-label">

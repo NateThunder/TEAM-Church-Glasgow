@@ -1,8 +1,7 @@
 import { supabase } from './supabaseClient'
 
-export type CreateServeSignupInput = {
-  teamKey: string
-  teamName: string
+export type CreateServeSignupInput = ({ teamId: string } | { teamKey: string; teamName: string }) & {
+  contacted?: boolean
   applicantName: string
   email: string
   phoneNumber?: string
@@ -15,8 +14,10 @@ export async function createServeSignup(input: CreateServeSignupInput) {
   }
 
   const { error } = await supabase.from('serve_signups').insert({
-    team_key: input.teamKey.trim(),
-    team_name: input.teamName.trim(),
+    ...('teamId' in input
+      ? { team_id: input.teamId }
+      : { team_key: input.teamKey.trim(), team_name: input.teamName.trim() }),
+    contacted: input.contacted ?? false,
     applicant_name: input.applicantName.trim(),
     email: input.email.trim(),
     phone_number: input.phoneNumber?.trim() || null,
@@ -24,6 +25,6 @@ export async function createServeSignup(input: CreateServeSignupInput) {
   })
 
   if (error) {
-    throw error
+    throw new Error(error.message)
   }
 }

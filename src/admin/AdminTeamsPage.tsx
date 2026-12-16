@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import AdminLayout from './AdminLayout'
 import AdminButton from './components/AdminButton'
 import AdminDeleteModal from './components/AdminDeleteModal'
@@ -27,7 +27,6 @@ type TeamRow = {
   id: string
   team_key: string
   group_name: string
-  group_sort: number | null
   team_sort: number | null
   name: string
   leader: string | null
@@ -43,21 +42,11 @@ type TeamItem = {
   id: string
   teamKey: string
   groupName: string
-  groupSort: number
   teamSort: number
   name: string
   leader: string
   description: string
 }
-
-const GROUP_SORT_ORDER: Record<string, number> = {
-  'Frontline Teams': 10,
-  'Creative & Technical': 20,
-  'Next Generation': 30,
-  Support: 40,
-}
-
-const resolveGroupSort = (groupName: string) => GROUP_SORT_ORDER[groupName] ?? 90
 
 const createTeamKey = (name: string) => {
   const base = name
@@ -76,7 +65,6 @@ const mapTeamRows = (rows: Array<TeamRow | TeamRowWithoutLeader>): TeamItem[] =>
     id: row.id,
     teamKey: row.team_key,
     groupName: row.group_name,
-    groupSort: row.group_sort ?? resolveGroupSort(row.group_name),
     teamSort: row.team_sort ?? 100,
     name: row.name,
     leader: 'leader' in row ? row.leader ?? '' : '',
@@ -91,6 +79,7 @@ const isMissingLeaderColumnError = (error: { code?: string; message?: string } |
 
 export default function AdminTeamsPage() {
   const [teams, setTeams] = useState<TeamItem[]>([])
+  const [groupOptions, setGroupOptions] = useState<string[]>([])
   const [hasLeaderColumn, setHasLeaderColumn] = useState(true)
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>(supabase ? 'loading' : 'error')
   const [error, setError] = useState<string | null>(supabase ? null : SUPABASE_CONFIG_ERROR)
@@ -110,9 +99,9 @@ export default function AdminTeamsPage() {
 
     const { data, error: loadError } = await supabase
       .from('serving_teams')
-      .select('id,team_key,group_name,group_sort,team_sort,name,leader,description,is_active')
+      .select('id,team_key,group_name,serving_groups(sort_order),team_sort,name,leader,description,is_active')
       .eq('is_active', true)
-      .order('group_sort', { ascending: true })
+      .order('serving_groups(sort_order)', { ascending: true })
       .order('team_sort', { ascending: true })
       .order('name', { ascending: true })
 
@@ -120,9 +109,9 @@ export default function AdminTeamsPage() {
       if (isMissingLeaderColumnError(loadError)) {
         const { data: fallbackData, error: fallbackError } = await supabase
           .from('serving_teams')
-          .select('id,team_key,group_name,group_sort,team_sort,name,description,is_active')
+          .select('id,team_key,group_name,serving_groups(sort_order),team_sort,name,description,is_active')
           .eq('is_active', true)
-          .order('group_sort', { ascending: true })
+          .order('serving_groups(sort_order)', { ascending: true })
           .order('team_sort', { ascending: true })
           .order('name', { ascending: true })
 
@@ -176,9 +165,18 @@ export default function AdminTeamsPage() {
     let active = true
 
     const loadInitialTeams = async () => {
-      const result = await fetchTeams()
+      const [result, groups] = await Promise.all([
+        fetchTeams(),
+        supabase?.from('serving_groups').select('name').order('sort_order').order('name'),
+      ])
       if (!active) return
 
+      if (groups?.error) {
+        setStatus('error')
+        setError(groups.error.message)
+        return
+      }
+      setGroupOptions((groups?.data ?? []).map((group) => group.name))
       if (result.error) {
         setHasLeaderColumn(result.hasLeaderColumn)
         setStatus('error')
@@ -197,12 +195,6 @@ export default function AdminTeamsPage() {
       active = false
     }
   }, [])
-
-  const groupOptions = useMemo(() => {
-    const fromData = teams.map((team) => team.groupName)
-    const combined = new Set([...Object.keys(GROUP_SORT_ORDER), ...fromData])
-    return Array.from(combined).sort((a, b) => resolveGroupSort(a) - resolveGroupSort(b))
-  }, [teams])
 
   const handleCreate = () => {
     openCreate(() => {
@@ -248,7 +240,6 @@ export default function AdminTeamsPage() {
     const groupName = form.groupName.trim()
     const basePayload: Record<string, string | number | boolean | null> = {
       group_name: groupName,
-      group_sort: resolveGroupSort(groupName),
       name: form.name.trim(),
       description: form.description.trim() || null,
       is_active: true,
